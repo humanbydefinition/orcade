@@ -1,0 +1,11 @@
+{
+	"name": "fceumm",
+	"fileName": "fceumm.wasm",
+	"version": "fb919fb6",
+	"byteLength": 824811,
+	"sha256": "b1061653fabfffdc528b75ec80656cc6f2ab8c75becd8c2b129a2e962f4494b6",
+	"upstreamRevision": "fb919fb6fa881aaa6279b765d480220579e5c606",
+	"emscripten": "4.0.10",
+	"build": "node scripts/vendor/fceumm/build.mjs",
+	"reproducibility": "Source-location strings are normalized with -ffile-prefix-map so clean builds match."
+}

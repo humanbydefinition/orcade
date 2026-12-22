@@ -1,0 +1,84 @@
+/* Orca frame tokens, mapped one-to-one. Orca updates these in place when the theme
+   changes, so the panel never picks its own palette. Fallbacks only apply outside Orca. */
+:root {
+	color-scheme: light dark;
+
+	--font-sans: var(--orca-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+	--font-mono: var(--orca-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+
+	--background: var(--orca-background, light-dark(#fff, #0a0a0a));
+	--foreground: var(--orca-foreground, light-dark(#0a0a0a, #f0f0f0));
+
+	--card: var(--orca-card, var(--background));
+	--card-foreground: var(--orca-card-foreground, var(--foreground));
+	--popover: var(--orca-popover, var(--card));
+	--popover-foreground: var(--orca-popover-foreground, var(--foreground));
+
+	--primary: var(--orca-primary, var(--foreground));
+	--primary-foreground: var(--orca-primary-foreground, var(--background));
+	--secondary: var(--orca-secondary, var(--muted));
+	--secondary-foreground: var(--orca-secondary-foreground, var(--foreground));
+	--muted: var(--orca-muted, color-mix(in srgb, var(--foreground) 8%, var(--background)));
+	--muted-foreground: var(--orca-muted-foreground, color-mix(in srgb, var(--foreground) 70%, var(--background)));
+	--accent: var(--orca-accent, color-mix(in srgb, var(--foreground) 12%, var(--background)));
+	--accent-foreground: var(--orca-accent-foreground, var(--foreground));
+	--destructive: var(--orca-destructive, light-dark(#e40014, #ff6568));
+	--destructive-foreground: var(--orca-destructive-foreground, light-dark(#fff, #450a0a));
+	--destructive-border: color-mix(in srgb, var(--destructive) 40%, transparent);
+	--destructive-bg: color-mix(in srgb, var(--destructive) 10%, transparent);
+	/* Orca ADE status-success pair; the frame token allowlist omits it. */
+	--success: light-dark(#147638, #86efac);
+	--success-border: color-mix(in srgb, var(--success) 35%, transparent);
+	--success-bg: color-mix(in srgb, var(--success) 10%, transparent);
+
+	--border: var(--orca-border, color-mix(in srgb, var(--foreground) 16%, var(--background)));
+	--input: var(--orca-input, var(--border));
+	--ring: var(--orca-ring, var(--primary));
+	--focus-ring: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+
+	/* Derived surfaces. The frame allowlist has no sidebar, editor-surface,
+	   floating, dialog, menu, or notice tokens, so derive them from the
+	   exposed tokens. The mixes match Orca's built-in themes exactly (or
+	   within one level) and follow Orca's own fallback formulas. For a
+	   custom app theme that sets a sidebar colour explicitly, the host does
+	   not expose it; the derivation is then an approximation. */
+	--sidebar-surface: light-dark(
+		color-mix(in srgb, var(--foreground) 2%, var(--background)),
+		color-mix(in srgb, var(--foreground) 6%, var(--background))
+	);
+	--sidebar-border: var(--border);
+	--editor-surface: light-dark(var(--background), color-mix(in srgb, var(--foreground) 8.7%, var(--background)));
+	--surface: var(--sidebar-surface);
+	--floating-border: light-dark(rgb(0 0 0 / 14%), rgb(255 255 255 / 14%));
+	--menu-border: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 9%));
+	--dialog-surface: light-dark(
+		color-mix(in srgb, var(--background) 96%, transparent),
+		color-mix(in srgb, var(--popover) 96%, transparent)
+	);
+	--floating-surface: light-dark(rgb(255 255 255 / 82%), rgb(0 0 0 / 72%));
+	--notice-border: light-dark(
+		color-mix(in srgb, var(--popover-foreground) 20%, transparent),
+		color-mix(in srgb, var(--popover-foreground) 22%, transparent)
+	);
+
+	/* Orca's Tailwind radius scale, from the single app radius token. */
+	--radius: var(--orca-radius, 0.625rem);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+
+	/* Orca's type scale. */
+	--text-3xs: 0.625rem;
+	--text-2xs: 0.6875rem;
+	--text-xs: 0.75rem;
+	--text-sm: 0.875rem;
+
+	/* Orca's elevation. */
+	--shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+	--shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+	--shadow-floating: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.08);
+	--shadow-dialog: 0 20px 60px rgb(0 0 0 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.08);
+	--shadow-notice: 0 16px 40px -8px rgb(0 0 0 / 0.28), 0 3px 8px rgb(0 0 0 / 0.12);
+
+	--stage-bg: #000;
+}

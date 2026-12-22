@@ -1,0 +1,1503 @@
+/* Panel shell. A fixed column: stage, now playing, transport, library, sections.
+   The library scrolls; the stage keeps its measured height. */
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	background: var(--background);
+	color: var(--foreground);
+	font-family: var(--font-sans);
+	font-size: 0.8125rem;
+	-webkit-font-smoothing: antialiased;
+}
+
+#app {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	height: 100dvh;
+	padding: 0.5rem;
+	overflow: hidden;
+	background: var(--surface);
+	container-type: inline-size;
+}
+
+/* Stage */
+.stage {
+	position: relative;
+	flex: 0 0 auto;
+	width: 100%;
+	height: var(--stage-height, 200px);
+	background: var(--stage-bg);
+	border-radius: var(--radius-lg);
+	overflow: hidden;
+}
+
+.screen {
+	position: absolute;
+	inset: 0;
+}
+
+.canvas-box {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	/* An explicit pixel-perfect box must never exceed the stage: the canvas
+     fits this box, so clamping the box guarantees the canvas fits too. */
+	min-width: 0;
+	min-height: 0;
+	max-width: 100%;
+	max-height: 100%;
+}
+
+.canvas-box canvas {
+	display: block;
+	min-width: 0;
+	min-height: 0;
+	max-width: 100%;
+	max-height: 100%;
+	image-rendering: pixelated;
+}
+
+.canvas-box .nds-screen {
+	touch-action: none;
+}
+
+.canvas-box canvas:focus-visible {
+	outline: none;
+}
+
+.stage-tools {
+	position: absolute;
+	top: 0.375rem;
+	right: 0.375rem;
+	display: flex;
+	gap: 0.25rem;
+	opacity: 0.72;
+	transition: opacity 140ms ease;
+}
+
+.stage:hover .stage-tools,
+.stage-tools:focus-within {
+	opacity: 1;
+}
+
+.stage-tools .btn {
+	width: 1.75rem;
+	height: 1.75rem;
+	border-color: rgb(255 255 255 / 16%);
+	background: rgb(0 0 0 / 45%);
+	color: #fff;
+	backdrop-filter: blur(8px);
+}
+
+.stage-tools .btn:hover {
+	background: rgb(0 0 0 / 65%);
+	border-color: rgb(255 255 255 / 26%);
+}
+
+/* Volume pill: slider and speaker icon share one bar with the stage tools.
+   The corner radius stays at --radius-md in both states, so collapsed it is
+   exactly the Maximise button's box and expanded it is the same bar widened
+   (the cluster is anchored right, so Maximise never moves). The speaker
+   button carries no fill of its own: the whole bar is one uniform surface
+   that darkens on hover. Colours mirror the stage tools above: the stage
+   is always black. */
+.stage-volume {
+	display: flex;
+	align-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	padding-inline: 0;
+	border: 1px solid rgb(255 255 255 / 16%);
+	border-radius: var(--radius-md);
+	background: rgb(0 0 0 / 45%);
+	backdrop-filter: blur(8px);
+	transition:
+		width 180ms ease,
+		padding-inline 180ms ease,
+		background-color 140ms ease,
+		border-color 140ms ease;
+}
+
+.stage-volume:hover,
+.stage-volume:focus-within {
+	width: 7.5rem;
+	padding-inline: 0.375rem;
+	background: rgb(0 0 0 / 65%);
+	border-color: rgb(255 255 255 / 26%);
+}
+
+.stage-tools .stage-volume .btn {
+	height: 100%;
+	border: 0;
+	border-radius: inherit;
+	background: transparent;
+	backdrop-filter: none;
+}
+
+.stage-tools .stage-volume .btn:hover {
+	background: transparent;
+	border-color: transparent;
+}
+
+/* Inset ring: an outset ring would spill past the bar's own border. */
+.stage-tools .stage-volume .btn:focus-visible {
+	border-color: transparent;
+	box-shadow: inset 0 0 0 2px rgb(255 255 255 / 45%);
+}
+
+.stage-volume-range {
+	width: 0;
+	opacity: 0;
+	visibility: hidden;
+	transition:
+		width 180ms ease,
+		opacity 180ms ease,
+		visibility 0s 180ms;
+}
+
+.stage-volume:hover .stage-volume-range,
+.stage-volume:focus-within .stage-volume-range {
+	width: 5rem;
+	opacity: 1;
+	visibility: visible;
+	transition:
+		width 180ms ease,
+		opacity 180ms ease,
+		visibility 0s;
+}
+
+.stage-volume-range::-webkit-slider-runnable-track {
+	background: rgb(255 255 255 / 35%);
+}
+
+.stage-volume-range::-webkit-slider-thumb {
+	border-color: rgb(255 255 255 / 40%);
+	background: #fff;
+}
+
+.stage-volume-range::-moz-range-track {
+	background: rgb(255 255 255 / 35%);
+}
+
+.stage-volume-range::-moz-range-progress {
+	background: #fff;
+}
+
+.stage-volume-range::-moz-range-thumb {
+	border-color: rgb(255 255 255 / 40%);
+	background: #fff;
+}
+
+.stage-volume-range:focus-visible::-webkit-slider-thumb {
+	box-shadow: 0 0 0 3px rgb(255 255 255 / 45%);
+}
+
+.stage-volume-range:focus-visible::-moz-range-thumb {
+	box-shadow: 0 0 0 3px rgb(255 255 255 / 45%);
+}
+
+@media (hover: none) {
+	.stage-volume {
+		width: 7.5rem;
+		padding-inline: 0.375rem;
+		transition: none;
+	}
+
+	.stage-volume-range {
+		width: 5rem;
+		opacity: 1;
+		visibility: visible;
+		transition: none;
+	}
+}
+
+.stage-overlay {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: 0.75rem;
+	background: rgb(0 0 0 / 55%);
+}
+
+.overlay-card {
+	width: 100%;
+	max-width: 17rem;
+	padding: 1rem;
+	border: 1px solid var(--floating-border);
+	border-radius: var(--radius-lg);
+	background: var(--dialog-surface);
+	color: var(--popover-foreground);
+	box-shadow: var(--shadow-floating);
+}
+
+.overlay-title {
+	margin: 0 0 0.25rem;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.overlay-text {
+	margin: 0 0 0.75rem;
+	color: var(--muted-foreground);
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	white-space: pre-line;
+}
+
+.overlay-text code {
+	padding: 0.05rem 0.3rem;
+	border-radius: var(--radius-sm);
+	background: color-mix(in srgb, var(--foreground) 9%, transparent);
+	color: var(--foreground);
+	font-family: var(--font-mono);
+	font-size: 0.92em;
+}
+
+.agent-banner {
+	position: absolute;
+	right: 0.375rem;
+	bottom: 0.375rem;
+	left: 0.375rem;
+	padding: 5px 8px;
+	border: 1px solid var(--destructive-border);
+	border-radius: var(--radius-sm);
+	background: var(--destructive-bg);
+	color: var(--destructive);
+	font-size: var(--text-2xs);
+	line-height: 1.35;
+}
+
+/* Now playing: one row always — the title takes the available width and
+   ellipsizes; the status keeps its natural width at the right. */
+.now-playing {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.now-title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--foreground);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.25;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.now-status {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 0.25rem;
+	color: var(--muted-foreground);
+	font-size: var(--text-2xs);
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.now-status::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentcolor;
+}
+
+.now-status[data-tone='success'] {
+	color: var(--primary);
+}
+
+.now-status[data-tone='warning'] {
+	color: var(--destructive);
+}
+
+.now-status[data-tone='accent'] {
+	color: var(--foreground);
+}
+
+.now-status[data-tone='neutral'] {
+	color: var(--muted-foreground);
+}
+
+/* Transport */
+.transport {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.25rem;
+}
+
+.transport .btn {
+	min-width: 0;
+}
+
+.transport .btn-danger {
+	border-color: transparent;
+	background: transparent;
+	color: var(--destructive);
+}
+
+.transport .btn-danger:hover:not(:disabled) {
+	background: var(--destructive-bg);
+}
+
+.transport .btn-danger:focus-visible {
+	border-color: var(--ring);
+}
+
+.transport .btn-danger:disabled {
+	color: var(--muted-foreground);
+}
+
+/* Library */
+.library {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.375rem;
+	min-height: 0;
+	padding-top: 0.375rem;
+	border-top: 1px solid var(--sidebar-border);
+}
+
+.library-toolbar {
+	display: flex;
+	flex: 0 0 auto;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+
+/* Keep the tabs readable when larger counts or text need another row. */
+#system-tabs .tabs {
+	width: 100%;
+	height: auto;
+	flex-wrap: wrap;
+	row-gap: 2px;
+	overflow: visible;
+}
+
+#system-tabs .tab {
+	flex: 1 0 auto;
+	height: calc(1.75rem - 7px);
+	padding-inline: 0.25rem;
+}
+
+.library-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.search-wrap {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.search-wrap > .icon {
+	position: absolute;
+	top: 50%;
+	left: 0.5rem;
+	width: 0.875rem;
+	height: 0.875rem;
+	color: var(--muted-foreground);
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+
+.search {
+	width: 100%;
+	height: 1.75rem;
+	padding: 0 0.5rem 0 1.75rem;
+	border: 1px solid var(--input);
+	border-radius: var(--radius-md);
+	background: light-dark(
+		color-mix(in srgb, var(--background) 60%, transparent),
+		color-mix(in srgb, var(--input) 30%, transparent)
+	);
+	color: var(--foreground);
+	font-size: var(--text-xs);
+	box-shadow: var(--shadow-xs);
+	outline: none;
+	transition:
+		border-color 140ms ease,
+		box-shadow 140ms ease;
+}
+
+.list-scroll {
+	position: relative;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+/* Folder-import overlay: veils the list while the commit transaction runs.
+   The status line stays mounted but visually hidden so assistive tech
+   announces the phase once, without focus moving. */
+.library-busy-status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.library-busy-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	padding: 1rem;
+	background: color-mix(in srgb, var(--surface) 72%, transparent);
+	text-align: center;
+}
+
+.library-busy-overlay[hidden] {
+	display: none;
+}
+
+/* Drag-over dropzone: highlights the library while a file drag enters the panel. */
+.library-drop-status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.library-dropzone {
+	position: absolute;
+	inset: -2px -2px -4px;
+	z-index: 6;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	padding: 0.625rem;
+	border: 1.5px dashed color-mix(in srgb, var(--primary) 55%, var(--border));
+	border-radius: var(--radius-lg);
+	background: color-mix(in srgb, var(--background) 78%, transparent);
+	backdrop-filter: blur(1.5px);
+	text-align: center;
+	pointer-events: none;
+	animation: library-drop-in 140ms ease-out;
+}
+
+.library-dropzone[hidden] {
+	display: none;
+}
+
+@keyframes library-drop-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+.library-drop-icon {
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	margin-bottom: 0.125rem;
+	border-radius: 0.5625rem;
+	background: color-mix(in srgb, var(--primary) 13%, transparent);
+	color: var(--primary);
+}
+
+.library-drop-icon > svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+.library-drop-title {
+	color: var(--foreground);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+.library-drop-sub {
+	color: var(--muted-foreground);
+	font-size: var(--text-xs);
+	line-height: 1.35;
+}
+
+.library-drop-systems {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.1875rem;
+	margin-top: 0.25rem;
+}
+
+.library-drop-system {
+	padding: 0 0.25rem;
+	border: 1px solid var(--border);
+	border-radius: 0.25rem;
+	color: var(--muted-foreground);
+	font-size: var(--text-3xs);
+	font-weight: 600;
+	letter-spacing: 0.03em;
+	line-height: 1.4;
+}
+
+.library-busy-spinner {
+	width: 1.875rem;
+	height: 1.875rem;
+	border-width: 3px;
+}
+
+.library-busy-title {
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+
+/* Indeterminate bar: a short segment slides across the track with a
+   compositor-friendly translate animation (position in cqi track units),
+   instead of the native indeterminate rendering, which repaints choppily. */
+.library-busy-progress {
+	--busy-progress-duration: 1.6s;
+	width: min(13.75rem, 80%);
+	height: 0.375rem;
+	appearance: none;
+	border: 0 solid;
+	border-radius: 999px;
+	overflow: clip;
+	background: var(--muted);
+	container-type: inline-size;
+}
+
+.library-busy-progress::-webkit-progress-bar {
+	background: transparent;
+}
+
+.library-busy-progress::-webkit-progress-value {
+	background: var(--foreground);
+	border-radius: 999px;
+	inline-size: 30%;
+	margin-right: auto;
+	animation: library-busy-slide var(--busy-progress-duration) linear infinite;
+}
+
+.library-busy-progress::-moz-progress-bar {
+	background: var(--foreground);
+	border-radius: 999px;
+	inline-size: 30%;
+	margin-right: auto;
+	animation: library-busy-slide var(--busy-progress-duration) linear infinite;
+}
+
+.library-busy-progress:dir(rtl)::-webkit-progress-value {
+	animation-direction: reverse;
+}
+
+.library-busy-progress:dir(rtl)::-moz-progress-bar {
+	animation-direction: reverse;
+}
+
+@keyframes library-busy-slide {
+	0% {
+		inline-size: 30%;
+		margin-right: auto;
+		transform: translateX(-100%);
+	}
+	100% {
+		inline-size: 30%;
+		margin-right: auto;
+		transform: translateX(100cqi);
+	}
+}
+
+.library-busy-detail {
+	color: var(--muted-foreground);
+	font-size: var(--text-xs);
+	font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.library-busy-spinner {
+		animation-duration: 6s;
+	}
+
+	.library-busy-progress {
+		--busy-progress-duration: 10s;
+	}
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	margin: 0;
+	padding: 0 0 4px;
+	list-style: none;
+}
+
+.list-heading {
+	padding: 6px 6px 3px;
+	color: var(--muted-foreground);
+	font-size: var(--text-3xs);
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.continue-row {
+	display: flex;
+	gap: 4px;
+	padding: 0 2px 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+/* Short windows: the Continue row gives its space back to the game list. */
+#app[data-short='true'] .continue-heading,
+#app[data-short='true'] .continue-row {
+	display: none;
+}
+
+.continue-row::-webkit-scrollbar {
+	display: none;
+}
+
+.continue-chip {
+	height: 1.5rem;
+	flex: 0 0 auto;
+	max-width: 11rem;
+	padding: 0 0.5rem;
+	border-color: var(--border);
+	background: transparent;
+	color: var(--foreground);
+	font-size: var(--text-xs);
+	box-shadow: none;
+}
+
+.continue-chip:hover {
+	background: light-dark(var(--accent), color-mix(in srgb, var(--accent) 50%, transparent));
+	color: var(--accent-foreground);
+	border-color: var(--border);
+}
+
+.continue-chip .btn-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.game-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 2px;
+	border-radius: var(--radius-md);
+	content-visibility: auto;
+	contain-intrinsic-size: 40px;
+}
+
+.game-row:hover {
+	background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.game-row[data-active='true'] {
+	background: var(--accent);
+	color: var(--accent-foreground);
+}
+
+.game-row[data-active='true'] .row-sub {
+	color: var(--accent-foreground);
+	opacity: 0.75;
+}
+
+.game-row[data-missing='true'] {
+	opacity: 0.55;
+}
+
+.row-main {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+	min-height: 2.5rem;
+	padding: 4px 6px;
+	border: 0;
+	border-radius: var(--radius-md);
+	background: transparent;
+	color: inherit;
+	text-align: left;
+	outline: none;
+	cursor: pointer;
+}
+
+.row-main:focus-visible {
+	box-shadow: var(--focus-ring);
+}
+
+.cart-tile {
+	/* System mark modeled on Orca's RepoMark letters tile (the sidebar
+     project marks): a soft 20% wash of one palette color with semibold
+     letters in a deeper (light theme) or brighter (dark theme) shade of
+     the same hue, stepped until the letters keep at least 6:1 contrast
+     on the wash. Colors come from Orca's repo badge palette
+     (REPO_COLORS). The tile keeps a uniform width sized for the widest
+     label (SNES) so every system mark aligns in the list; Orca's fixed
+     16px monogram box only ever holds 1-2 letters. */
+	--tile-color: #22c55e;
+	display: grid;
+	place-items: center;
+	flex: 0 0 auto;
+	width: 2.5rem;
+	height: 1.75rem;
+	padding-inline: 0.3rem;
+	border-radius: 22%;
+	background: color-mix(in srgb, var(--tile-color) 20%, transparent);
+	color: light-dark(
+		color-mix(in srgb, var(--tile-color) 45%, black),
+		color-mix(in srgb, var(--tile-color) 60%, white)
+	);
+	font-size: var(--text-2xs);
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.cart-tile[data-system='gb'] {
+	--tile-color: #22c55e;
+}
+
+.cart-tile[data-system='gbc'] {
+	--tile-color: #14b8a6;
+}
+
+.cart-tile[data-system='gba'] {
+	--tile-color: #8b5cf6;
+}
+
+.cart-tile[data-system='snes'] {
+	--tile-color: #ec4899;
+}
+
+.cart-tile[data-system='nds'] {
+	--tile-color: #ef4444;
+}
+
+.row-text {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
+}
+
+.row-title {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
+	overflow: hidden;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 1.25;
+	white-space: nowrap;
+}
+
+.row-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.row-sub {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--muted-foreground);
+	font-size: var(--text-2xs);
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Sub-row segments are badges; they absorb the squeeze and ellipsize
+   their labels instead of dropping to a second row. */
+.badge-with-icon {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.badge-with-icon > .icon {
+	flex: 0 0 auto;
+}
+
+.row-title .badge,
+.row-sub .badge {
+	flex: 0 1 auto;
+	min-width: 0;
+	height: 1rem;
+	padding: 0 0.375rem;
+	overflow: hidden;
+	font-size: var(--text-3xs);
+}
+
+.row-title .badge-label,
+.row-sub .badge-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.row-menu {
+	width: 1.75rem;
+	min-width: 1.75rem;
+	height: 1.75rem;
+	/* Match the button's top/bottom centring gap so the icon and its hover
+     fill sit inset from the right edge like they do from the top/bottom. */
+	margin-right: 0.375rem;
+	opacity: 0.6;
+}
+
+.game-row:hover .row-menu,
+.row-menu:focus-visible {
+	opacity: 1;
+}
+
+/* Utility dock: a one-row bar pinned at the panel bottom. Its popover is
+   anchored above the bar and overlays the library, so opening settings
+   never resizes the stage or the list. */
+.utility-dock {
+	position: relative;
+	flex: 0 0 auto;
+	padding-top: 0.375rem;
+	border-top: 1px solid var(--sidebar-border);
+	/* Cancel the app's bottom padding: with the host frame's bottom inset the
+     bar otherwise sits twice as far from the bottom edge as from the sides. */
+	margin-bottom: -0.5rem;
+}
+
+.utility-bar {
+	display: flex;
+	gap: 0.25rem;
+}
+
+.utility-btn {
+	flex: 1 1 0;
+	min-width: 0;
+	justify-content: center;
+}
+
+.utility-btn[data-active='true'] {
+	background: var(--accent);
+	color: var(--accent-foreground);
+}
+
+/* Repository link: pinned to the right end of the footer bar. */
+.utility-github {
+	flex: 0 0 auto;
+	margin-left: auto;
+	text-decoration: none;
+}
+
+/* Display-filter output: covers the core canvas exactly (the renderer sets
+   its size); the transparent core canvas remains interactive underneath. */
+.display-filter-canvas {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	pointer-events: none;
+}
+
+.filters-hint {
+	margin-bottom: 0.375rem;
+}
+
+.filter-group-label {
+	padding: 0.5rem 0.375rem 0.25rem;
+	color: var(--muted-foreground);
+	font-size: var(--text-2xs);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.filter-option {
+	display: flex;
+	width: 100%;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.125rem;
+	padding: 0.375rem 0.5rem;
+	border: 0;
+	border-radius: var(--radius-md);
+	background: transparent;
+	color: var(--popover-foreground);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.filter-option:hover {
+	background: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 14%));
+}
+
+.filter-option[aria-checked='true'] {
+	background: var(--accent);
+	color: var(--accent-foreground);
+}
+
+.filter-option:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.filter-option-name {
+	font-size: var(--text-xs);
+	font-weight: 550;
+	line-height: 1.3;
+}
+
+.filter-option-name-line {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	width: 100%;
+	min-width: 0;
+}
+
+.filter-license {
+	flex: 0 0 auto;
+	padding: 0 0.4rem;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	color: var(--muted-foreground);
+	font-family: var(--font-mono);
+	font-size: var(--text-3xs);
+	font-weight: 500;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+
+.filter-author {
+	flex: 0 1 auto;
+	min-width: 0;
+	margin-left: auto;
+	overflow: hidden;
+	color: var(--muted-foreground);
+	font-size: var(--text-2xs);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	line-height: 1.3;
+	text-overflow: ellipsis;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.filter-option[aria-checked='true'] .filter-license,
+.filter-option[aria-checked='true'] .filter-author {
+	color: inherit;
+	opacity: 0.75;
+}
+
+.filter-option[aria-checked='true'] .filter-license {
+	border-color: color-mix(in srgb, currentcolor 45%, transparent);
+}
+
+.filter-credit {
+	padding: 0.625rem 0.375rem 0.25rem;
+	color: var(--muted-foreground);
+	font-size: var(--text-2xs);
+	line-height: 1.4;
+}
+
+.filter-option-desc {
+	color: var(--muted-foreground);
+	font-size: var(--text-2xs);
+	line-height: 1.3;
+}
+
+.filter-option[aria-checked='true'] .filter-option-desc {
+	color: inherit;
+	opacity: 0.75;
+}
+
+.filter-row {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.filter-row .filter-option {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: auto;
+}
+
+.filter-info-btn {
+	flex: 0 0 auto;
+}
+
+.filter-meta-row {
+	display: flex;
+	gap: 0.75rem;
+	padding: 0.3rem 0;
+	font-size: var(--text-xs);
+	line-height: 1.4;
+}
+
+.filter-meta-label {
+	flex: 0 0 6rem;
+	color: var(--muted-foreground);
+}
+
+.filter-meta-link {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.filter-meta-link:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+	border-radius: var(--radius-sm);
+}
+
+.utility-popover {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(100% + 0.5rem);
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	/* Keep the popover height stable when switching tabs. Scroll the body as needed. */
+	height: min(62dvh, 20.5rem);
+	border: 1px solid var(--floating-border);
+	border-radius: var(--radius-lg);
+	background: var(--dialog-surface);
+	color: var(--popover-foreground);
+	box-shadow: var(--shadow-floating);
+	animation: utility-popover-in 140ms ease;
+}
+
+@keyframes utility-popover-in {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+}
+
+.utility-popover-head {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 0.5rem 0.375rem;
+	border-bottom: 1px solid var(--border);
+}
+
+.utility-popover-head #utility-close {
+	margin-left: auto;
+}
+
+.utility-popover-body {
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0.5rem 0.625rem 0.625rem;
+	overscroll-behavior: contain;
+}
+
+.utility-popover-body:has(> .saves-panel:not([hidden])) {
+	overflow-x: hidden;
+}
+
+.settings-body {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding-bottom: 4px;
+}
+
+/* Balance the divider against the switch track's 0.375rem vertical inset. */
+.settings-body > .separator {
+	margin-top: 0.375rem;
+}
+
+.settings-switches,
+.settings-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.settings-tabs-row .tabs {
+	flex: 0 0 auto;
+}
+
+.rules-hint {
+	padding-top: 4px;
+	color: var(--muted-foreground);
+	font-size: var(--text-2xs);
+	line-height: 1.4;
+}
+
+/* Same spacing as the Controls hint at the top of its list. */
+.saves-hint {
+	margin-bottom: 0.5rem;
+	padding-top: 0;
+	line-height: 1.5;
+}
+
+.slots {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding-bottom: 4px;
+}
+
+.slots-manual {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding-top: 4px;
+	border-top: 1px solid var(--border);
+}
+
+.slot {
+	display: grid;
+	grid-template-columns: 2.875rem minmax(0, 1fr) auto;
+	gap: 4px;
+	align-items: center;
+	min-height: 1.625rem;
+	font-size: var(--text-xs);
+}
+
+.slot-label {
+	font-weight: 500;
+}
+
+.slot-time {
+	overflow: hidden;
+	color: var(--muted-foreground);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.slot-actions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.slot-more {
+	display: none;
+}
+
+.slot .btn {
+	height: 1.5rem;
+	padding: 0 0.5rem;
+	font-size: var(--text-2xs);
+}
+
+.slot .slot-delete {
+	width: 1.5rem;
+	padding: 0;
+	border-color: transparent;
+	background: transparent;
+	color: var(--destructive);
+}
+
+.slot .slot-delete:hover:not(:disabled) {
+	background: var(--destructive-bg);
+	color: var(--destructive);
+}
+
+.slot .slot-delete:focus-visible {
+	border-color: var(--ring);
+}
+
+.slot.auto.battery {
+	padding-bottom: 2px;
+}
+
+.slot.auto:not(.battery) {
+	padding-top: 4px;
+	padding-bottom: 2px;
+	border-top: 1px solid var(--border);
+}
+
+/* Save-slot hover preview (HoverCard pattern): fixed-positioned so the
+   popover's scroll container never clips it. */
+.slot-preview {
+	position: fixed;
+	z-index: 60;
+	width: min(16rem, calc(100vw - 1rem));
+	padding: 0.5rem;
+	border: 1px solid var(--floating-border);
+	border-radius: var(--radius-lg);
+	background: var(--floating-surface);
+	color: var(--popover-foreground);
+	box-shadow: var(--shadow-floating);
+	animation: utility-popover-in 140ms ease;
+}
+
+.slot-preview-img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: var(--radius-md);
+	background: #000;
+	image-rendering: pixelated;
+}
+
+.save-note {
+	margin-bottom: 6px;
+	padding: 5px 8px;
+	border: 1px solid var(--destructive-border);
+	border-radius: var(--radius-sm);
+	background: var(--destructive-bg);
+	color: var(--destructive);
+	font-size: var(--text-xs);
+	line-height: 1.4;
+}
+
+/* Game mode: hide the library chrome, but keep the utility dock (House
+   rules / Saves / Controls bar) reachable at the bottom. */
+#app[data-mode='game'] .now-playing,
+#app[data-mode='game'] .library {
+	display: none;
+}
+
+#app[data-mode='game'] .stage {
+	flex: 1 1 auto;
+	height: auto;
+	min-height: 0;
+}
+
+/* Narrow panels: header actions and controls condense progressively. */
+@container (max-width: 479px) {
+	#utility-reset .btn-label {
+		display: none;
+	}
+}
+
+/* Make room for the system filters before the sidebar reaches its narrow layout. */
+@container (inline-size < 36rem) {
+	#system-tabs .tab[data-tab='favorite'] .tab-label {
+		display: none;
+	}
+}
+
+@container (inline-size < 31rem) {
+	#system-tabs .tab-count {
+		display: none;
+	}
+}
+
+@container (max-width: 379px) {
+	.utility-popover-head .tab-label {
+		display: none;
+	}
+
+	.utility-popover-head .tab {
+		padding-inline: 0.375rem;
+	}
+}
+
+@container (max-width: 359px) {
+	.controls-view {
+		--controls-key-col: 4.875rem;
+		--controls-key-gap: 0.25rem;
+	}
+
+	.library-actions .btn-label {
+		display: none;
+	}
+}
+
+@container (max-width: 339px) {
+	.transport .btn-label,
+	.utility-btn .btn-label,
+	.filter-author,
+	.tab-count,
+	.row-sub .row-size {
+		display: none;
+	}
+
+	.slot {
+		grid-template-columns: max-content minmax(0, 1fr);
+		column-gap: 0.5rem;
+	}
+
+	.slot-time {
+		font-size: var(--text-2xs);
+	}
+
+	.slot-actions {
+		grid-column: 1 / -1;
+		flex-wrap: wrap;
+	}
+
+	.slot-secondary {
+		display: none;
+	}
+
+	.slot .slot-more {
+		display: inline-flex;
+		width: 1.75rem;
+		margin-inline-start: auto;
+		padding: 0;
+	}
+
+	.slots-manual .slot {
+		padding-block: 0.375rem;
+	}
+
+	.slots-manual .slot + .slot {
+		border-top: 1px solid var(--border);
+	}
+}
+
+@container (max-width: 279px) {
+	/* Keep the filters on one row at the sidebar's minimum width. */
+	#system-tabs .tab {
+		padding-inline: 0.125rem;
+	}
+
+	#system-tabs .tab[data-tab='favorite'] {
+		flex: 0 0 1.5rem;
+		padding-inline: 0;
+	}
+
+	/* Stack settings labels above their controls in narrow panels. */
+	.utility-popover .field-row {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.25rem;
+		min-height: 0;
+		padding-block: 0.125rem;
+	}
+
+	.utility-popover .select-wrap,
+	.utility-popover .select,
+	.utility-popover .settings-tabs-row .tabs {
+		width: 100%;
+	}
+
+	.utility-popover .settings-tabs-row .tab {
+		flex: 1 1 0;
+	}
+
+	.utility-popover .folder-field {
+		width: 100%;
+		margin-left: 0;
+	}
+}
+
+/* Wide panels */
+@container (min-width: 420px) {
+	.controls-view {
+		--controls-key-col: 6.5rem;
+	}
+}
+
+@container (min-width: 480px) {
+	/* Filters tab: two columns per group; Off stays alone above the groups.
+     Author microcaps hide here (the info dialog still credits the author)
+     so name + license pill keep room in each column. */
+	.filter-group-rows {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.375rem 1rem;
+	}
+
+	.filter-group-rows .filter-author {
+		display: none;
+	}
+
+	.filter-group-rows .filter-option-name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* Settings tab: switches go two-column. */
+	.settings-switches {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 2px 1rem;
+	}
+}
+
+/* Controls tab: pair keyboard and controller rows into two columns together. */
+@container (min-width: 560px) {
+	.controls-view {
+		--controls-key-col: 5.75rem;
+	}
+
+	.controls-list {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.375rem 1rem;
+	}
+
+	.controls-head-row-pair {
+		display: grid;
+	}
+}
+
+/* Give each manual slot room for its single-line layout before pairing slots. */
+@container (min-width: 600px) {
+	.slots-manual {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 2px 0.75rem;
+	}
+}
+
+/* Settings fields and library list: pair into two columns at wide widths. */
+@container (min-width: 640px) {
+	.settings-fields {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 2px 1rem;
+	}
+
+	.list {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1px 0.75rem;
+	}
+
+	.list-heading {
+		grid-column: 1 / -1;
+	}
+}

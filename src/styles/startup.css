@@ -1,0 +1,149 @@
+/* Each cover fits the content it replaces. The editor uses a neutral stage
+   until Orca identifies the document as a launcher or a ROM. */
+.startup-cover {
+	position: absolute;
+	z-index: 4;
+	inset: 0;
+	pointer-events: none;
+}
+
+#app[data-startup='ready'] .startup-cover {
+	visibility: hidden;
+}
+
+.startup-stage {
+	display: grid;
+	place-items: center;
+	background: radial-gradient(ellipse at center, #272829, var(--stage-bg) 65%);
+}
+
+.startup-mark {
+	display: block;
+	inline-size: clamp(3.75rem, 13vw, 4.5rem);
+	block-size: auto;
+}
+
+.sidebar-app[data-startup='pending'] .stage {
+	block-size: clamp(7rem, min(calc((100vw - 1rem) * 2 / 3), 46dvh), 36rem);
+}
+
+.sidebar-app[data-startup='pending'] .stage-tools,
+.sidebar-app[data-startup='pending'] .now-playing {
+	visibility: hidden;
+}
+
+.sidebar-app .now-playing {
+	min-block-size: calc(0.8125rem * 1.25);
+}
+
+.sidebar-app .transport {
+	min-block-size: 2rem;
+}
+
+.editor-app > .startup-stage {
+	inset-block-end: 2.25rem;
+	background: radial-gradient(ellipse at center, var(--card), var(--surface) 70%);
+}
+
+.editor-app .startup-mark {
+	inline-size: clamp(4.5rem, 10vw, 6rem);
+}
+
+.utility-dock:empty {
+	min-block-size: calc(2.125rem + 1px);
+}
+
+.startup-rows {
+	--startup-fill: color-mix(in oklab, var(--foreground) 9%, var(--surface));
+	--startup-edge: color-mix(in oklab, var(--foreground) 15%, var(--surface));
+
+	display: grid;
+	align-content: start;
+	gap: 0.125rem;
+	overflow: hidden;
+	background: var(--surface);
+}
+
+.startup-rows > div {
+	--startup-name-width: 46%;
+	--startup-detail-width: 27%;
+
+	display: grid;
+	grid-template-columns: 1.95rem minmax(0, 1fr);
+	grid-template-rows: 0.5rem 0.35rem;
+	align-content: center;
+	gap: 0.35rem 0.625rem;
+	min-block-size: 2.6rem;
+	padding-inline: 0.375rem;
+}
+
+.startup-rows > div:nth-child(2) {
+	--startup-name-width: 59%;
+	--startup-detail-width: 33%;
+}
+
+.startup-rows > div:nth-child(3) {
+	--startup-name-width: 39%;
+	--startup-detail-width: 24%;
+}
+
+.startup-rows span {
+	min-inline-size: 0;
+	border-radius: var(--radius-sm);
+	background-color: var(--startup-fill);
+}
+
+.startup-rows span:first-child {
+	grid-row: span 2;
+	align-self: center;
+	block-size: 1.65rem;
+}
+
+.startup-rows span:nth-child(2) {
+	inline-size: var(--startup-name-width);
+	background-color: var(--startup-edge);
+}
+
+.startup-rows span:last-child {
+	inline-size: var(--startup-detail-width);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.startup-mark {
+		animation: startup-settle 440ms ease-out both;
+	}
+
+	#app[data-startup='ready'] .startup-cover {
+		animation: startup-crossfade 210ms cubic-bezier(0.2, 0.65, 0.35, 1) both;
+	}
+
+	@keyframes startup-settle {
+		from {
+			opacity: 0.48;
+			translate: 0 3px;
+		}
+
+		to {
+			opacity: 1;
+			translate: 0;
+		}
+	}
+
+	@keyframes startup-crossfade {
+		from {
+			visibility: visible;
+			opacity: 1;
+		}
+
+		to {
+			visibility: hidden;
+			opacity: 0;
+		}
+	}
+}
+
+@media (forced-colors: active) {
+	.startup-rows span {
+		border: 1px solid GrayText;
+	}
+}

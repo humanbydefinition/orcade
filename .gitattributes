@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+# Keep vendored files and binary fixtures byte-for-byte.
+vendor/** -text
+*.wasm -text
+*.gz -text

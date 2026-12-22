@@ -1,0 +1,429 @@
+{
+	"$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+	"manifestVersion": 2,
+	"id": "orcade",
+	"name": "Orcade",
+	"version": "1.0.0",
+	"description": "An Orca-nized home for your retro games. Play beside your agents or test your own ROM builds right in Orca.",
+	"icon": "assets/icon.png",
+	"cover": {
+		"path": "assets/listing/cover.png",
+		"alt": "Orcade’s handheld icon and wordmark beside the Night Shift racing demo and game library in the sidebar."
+	},
+	"screenshots": [
+		{
+			"path": "assets/listing/develop.png",
+			"alt": "Example C code beside the Orcade editor with an illustrated racing scene.",
+			"caption": "Open a compiled ROM from your workspace to test your game in an editor tab."
+		},
+		{
+			"path": "assets/listing/library.png",
+			"alt": "Sidebar playback controls, system tabs and a searchable library of sample games.",
+			"caption": "Add ROM files, folders, or ZIP archives and play from the sidebar."
+		},
+		{
+			"path": "assets/listing/saves.png",
+			"alt": "Save manager with battery transfer, auto-save and manual slot controls.",
+			"caption": "Share an auto-save and eight manual save slots per game across the sidebar and editor."
+		},
+		{
+			"path": "assets/listing/controls.png",
+			"alt": "Controls panel with primary and secondary key bindings for each direction.",
+			"caption": "Remap keys and gamepad buttons. Assign two keys to one action."
+		},
+		{
+			"path": "assets/listing/filters.png",
+			"alt": "Display filter menu with LCD and dot matrix options.",
+			"caption": "Switch display filters while you play. Orcade remembers your choice for each system."
+		}
+	],
+	"author": {
+		"name": "humanbydefinition",
+		"url": "https://github.com/humanbydefinition"
+	},
+	"repository": "https://github.com/humanbydefinition/orcade",
+	"license": "MIT",
+	"engines": {
+		"orca": ">=1.4.291"
+	},
+	"execution": "trusted-worker",
+	"pluginApi": 1,
+	"main": "src/worker/index.ts",
+	"contributes": {
+		"panels": [
+			{
+				"id": "orcade",
+				"title": "Orcade",
+				"icon": {
+					"path": "M6 11h4M8 9v4M15 12h.01M18 10h.01M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z",
+					"mode": "stroke"
+				},
+				"entry": "src/entries/panel.html",
+				"ui": "html",
+				"whenHidden": "keep"
+			}
+		],
+		"customEditors": [
+			{
+				"id": "player",
+				"title": "Orcade",
+				"icon": "assets/icon-gamepad.png",
+				"extensions": [
+					".gba",
+					".gb",
+					".gbc",
+					".sfc",
+					".smc",
+					".fig",
+					".swc",
+					".dmg",
+					".cgb",
+					".sgb",
+					".agb",
+					".nds",
+					".nes"
+				],
+				"entry": "src/entries/editor.html",
+				"priority": "default",
+				"contentKind": "bytes",
+				"frame": "isolated"
+			},
+			{
+				"id": "launcher",
+				"title": "Orcade Player",
+				"icon": "assets/icon-gamepad.png",
+				"extensions": [".orcade"],
+				"entry": "src/entries/editor.html",
+				"priority": "default",
+				"contentKind": "text",
+				"frame": "isolated"
+			}
+		],
+		"newFiles": [
+			{
+				"id": "player",
+				"title": "New Orcade Player",
+				"extension": ".orcade",
+				"icon": "assets/icon-gamepad.png"
+			}
+		],
+		"commands": [
+			{
+				"id": "orcade.toggle",
+				"title": "Orcade: Pause or resume"
+			}
+		],
+		"events": [
+			{
+				"on": "agent.status.changed"
+			}
+		],
+		"statusBarItems": [
+			{
+				"id": "orcade-status",
+				"text": "Orcade",
+				"icon": "play",
+				"command": "orcade.toggle",
+				"tooltip": "Orcade: pause or resume"
+			}
+		],
+		"settings": [
+			{
+				"key": "autoPause",
+				"title": "Pause when an agent needs you",
+				"type": "boolean",
+				"default": true
+			},
+			{
+				"key": "autoResume",
+				"title": "Resume when agents no longer need attention",
+				"type": "boolean",
+				"default": false
+			},
+			{
+				"key": "autoSave",
+				"title": "Auto-save on pause",
+				"type": "boolean",
+				"default": true
+			},
+			{
+				"key": "autoLoad",
+				"title": "Load the auto-save on start",
+				"type": "boolean",
+				"default": true
+			},
+			{
+				"key": "volume",
+				"title": "Volume",
+				"type": "number",
+				"default": 0.1,
+				"minimum": 0,
+				"maximum": 1
+			},
+			{
+				"key": "gamepads",
+				"title": "Use connected gamepads",
+				"type": "boolean",
+				"default": true
+			},
+			{
+				"key": "fastForward",
+				"title": "Game speed",
+				"description": "Play at 1×, 2×, or 4× speed.",
+				"type": "string",
+				"enum": ["1", "2", "4"],
+				"enumLabels": ["1×", "2×", "4×"],
+				"default": "1"
+			},
+			{
+				"key": "muteWhenFastForward",
+				"title": "Mute at higher game speed",
+				"description": "Mute game audio at 2× and 4× speed.",
+				"type": "boolean",
+				"default": true
+			},
+			{
+				"key": "screenshotFolder",
+				"title": "Screenshot folder",
+				"description": "Folder for screenshots taken with the Screenshot button. Leave empty for ~/Pictures/Orcade. Absolute paths only; ~ expands to your home folder.",
+				"type": "string",
+				"default": ""
+			},
+			{
+				"key": "pixelPerfect",
+				"title": "Crisp pixel scaling",
+				"description": "Use whole-number scaling when the game screen fits.",
+				"type": "boolean",
+				"default": false
+			},
+			{
+				"key": "onePerGame",
+				"title": "One version per game",
+				"description": "Show one version of each game in the library.",
+				"type": "boolean",
+				"default": false
+			},
+			{
+				"key": "regionOrder",
+				"title": "Region priority",
+				"description": "Used when one version per game is on.",
+				"type": "string",
+				"enum": ["us-eu-jp", "eu-us-jp", "jp-us-eu"],
+				"enumLabels": ["USA, Europe, Japan", "Europe, USA, Japan", "Japan, USA, Europe"],
+				"default": "us-eu-jp"
+			},
+			{
+				"key": "filterGba",
+				"title": "GBA display filter",
+				"description": "Display filter preset for Game Boy Advance games. Applies live.",
+				"type": "string",
+				"enum": [
+					"off",
+					"authentic-gbc",
+					"lcd3x",
+					"dot-matrix",
+					"zfast-lcd",
+					"agb001",
+					"ags001",
+					"zfast-crt",
+					"crt-aperture",
+					"crt-easymode",
+					"newpixie-mini"
+				],
+				"enumLabels": [
+					"Off",
+					"Authentic GBC",
+					"LCD 3X",
+					"Dot matrix",
+					"ZFast LCD",
+					"AGB-001",
+					"AGS-001",
+					"ZFast CRT",
+					"CRT aperture",
+					"CRT easymode",
+					"NewPixie CRT"
+				],
+				"default": "off"
+			},
+			{
+				"key": "filterGb",
+				"title": "Game Boy display filter",
+				"description": "Display filter preset for Game Boy games. Applies live.",
+				"type": "string",
+				"enum": [
+					"off",
+					"authentic-gbc",
+					"lcd3x",
+					"dot-matrix",
+					"zfast-lcd",
+					"agb001",
+					"ags001",
+					"zfast-crt",
+					"crt-aperture",
+					"crt-easymode",
+					"newpixie-mini"
+				],
+				"enumLabels": [
+					"Off",
+					"Authentic GBC",
+					"LCD 3X",
+					"Dot matrix",
+					"ZFast LCD",
+					"AGB-001",
+					"AGS-001",
+					"ZFast CRT",
+					"CRT aperture",
+					"CRT easymode",
+					"NewPixie CRT"
+				],
+				"default": "off"
+			},
+			{
+				"key": "filterGbc",
+				"title": "Game Boy Color display filter",
+				"description": "Display filter preset for Game Boy Color games. Applies live.",
+				"type": "string",
+				"enum": [
+					"off",
+					"authentic-gbc",
+					"lcd3x",
+					"dot-matrix",
+					"zfast-lcd",
+					"agb001",
+					"ags001",
+					"zfast-crt",
+					"crt-aperture",
+					"crt-easymode",
+					"newpixie-mini"
+				],
+				"enumLabels": [
+					"Off",
+					"Authentic GBC",
+					"LCD 3X",
+					"Dot matrix",
+					"ZFast LCD",
+					"AGB-001",
+					"AGS-001",
+					"ZFast CRT",
+					"CRT aperture",
+					"CRT easymode",
+					"NewPixie CRT"
+				],
+				"default": "off"
+			},
+			{
+				"key": "filterSnes",
+				"title": "SNES display filter",
+				"description": "Display filter preset for SNES games. Applies live.",
+				"type": "string",
+				"enum": [
+					"off",
+					"authentic-gbc",
+					"lcd3x",
+					"dot-matrix",
+					"zfast-lcd",
+					"agb001",
+					"ags001",
+					"zfast-crt",
+					"crt-aperture",
+					"crt-easymode",
+					"newpixie-mini"
+				],
+				"enumLabels": [
+					"Off",
+					"Authentic GBC",
+					"LCD 3X",
+					"Dot matrix",
+					"ZFast LCD",
+					"AGB-001",
+					"AGS-001",
+					"ZFast CRT",
+					"CRT aperture",
+					"CRT easymode",
+					"NewPixie CRT"
+				],
+				"default": "off"
+			},
+			{
+				"key": "filterNds",
+				"title": "Nintendo DS display filter",
+				"description": "Display filter preset for Nintendo DS games. Applies live.",
+				"type": "string",
+				"enum": [
+					"off",
+					"authentic-gbc",
+					"lcd3x",
+					"dot-matrix",
+					"zfast-lcd",
+					"agb001",
+					"ags001",
+					"zfast-crt",
+					"crt-aperture",
+					"crt-easymode",
+					"newpixie-mini"
+				],
+				"enumLabels": [
+					"Off",
+					"Authentic GBC",
+					"LCD 3X",
+					"Dot matrix",
+					"ZFast LCD",
+					"AGB-001",
+					"AGS-001",
+					"ZFast CRT",
+					"CRT aperture",
+					"CRT easymode",
+					"NewPixie CRT"
+				],
+				"default": "off"
+			},
+			{
+				"key": "filterNes",
+				"title": "NES display filter",
+				"description": "Display filter preset for Nintendo Entertainment System games. Applies live.",
+				"type": "string",
+				"enum": [
+					"off",
+					"authentic-gbc",
+					"lcd3x",
+					"dot-matrix",
+					"zfast-lcd",
+					"agb001",
+					"ags001",
+					"zfast-crt",
+					"crt-aperture",
+					"crt-easymode",
+					"newpixie-mini"
+				],
+				"enumLabels": [
+					"Off",
+					"Authentic GBC",
+					"LCD 3X",
+					"Dot matrix",
+					"ZFast LCD",
+					"AGB-001",
+					"AGS-001",
+					"ZFast CRT",
+					"CRT aperture",
+					"CRT easymode",
+					"NewPixie CRT"
+				],
+				"default": "off"
+			}
+		]
+	},
+	"capabilities": [
+		{
+			"kind": "agent:read"
+		},
+		{
+			"kind": "storage:own"
+		},
+		{
+			"kind": "settings:own"
+		},
+		{
+			"kind": "notifications:show"
+		}
+	]
+}

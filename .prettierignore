@@ -1,0 +1,19 @@
+# Dependencies, build artifacts, and local Orca metadata
+node_modules/
+package-lock.json
+.orca/
+shots/
+coverage/
+.husky/
+
+# Vendored third-party source, cores, and license texts
+/vendor/
+scripts/vendor/melonds/bridge.cpp
+scripts/vendor/fceumm/bridge.cpp
+scripts/vendor/melonds/CMakeLists.txt
+
+# Markdown and GLSL shader files use dedicated tooling or hand-maintained formatting
+**/*.md
+**/*.frag
+**/*.vert
+**/*.glsl

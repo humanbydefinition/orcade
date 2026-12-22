@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Orcade</title>
+		<link rel="stylesheet" href="../styles/index.css" />
+		<link rel="stylesheet" href="../styles/startup.css" />
+	</head>
+	<body>
+		<div id="app" class="sidebar-app" data-startup="pending">
+			<section class="stage" id="stage" aria-label="Game screen">
+				<div class="screen" id="screen">
+					<div class="canvas-box" id="canvas-box"></div>
+				</div>
+
+				<div class="startup-stage startup-cover" aria-hidden="true">
+					<img class="startup-mark" src="../../assets/icon-readme.png" width="56" height="56" alt="" />
+				</div>
+
+				<div class="stage-overlay hidden" id="overlay" data-startup-lock inert aria-hidden="true">
+					<div class="overlay-card">
+						<div class="overlay-title" id="overlay-title">Ready</div>
+						<div class="overlay-text" id="overlay-text"></div>
+						<button id="resume" class="btn btn-primary btn-md" type="button">Start</button>
+					</div>
+				</div>
+
+				<div class="agent-banner hidden" id="agent" role="status"></div>
+
+				<div class="stage-tools" data-startup-lock inert aria-hidden="true">
+					<div class="stage-volume" id="stage-volume">
+						<input
+							class="range stage-volume-range"
+							id="volume-range"
+							type="range"
+							min="0"
+							max="1"
+							step="0.05"
+							aria-label="Volume"
+						/>
+						<button class="btn btn-icon" id="volume-mute" type="button" aria-label="Mute"></button>
+					</div>
+					<button id="expand" class="btn btn-icon" type="button" aria-label="Maximise game"></button>
+				</div>
+			</section>
+
+			<header class="now-playing" data-startup-lock inert aria-hidden="true">
+				<div class="now-title" id="title"></div>
+				<span class="now-status" id="status" data-tone="neutral"></span>
+			</header>
+
+			<div
+				class="transport"
+				id="transport"
+				role="group"
+				aria-label="Playback controls"
+				data-startup-lock
+				inert
+			></div>
+
+			<div class="library" id="library" data-startup-lock inert aria-hidden="true" aria-busy="true">
+				<div class="library-toolbar">
+					<div id="system-tabs"></div>
+					<div class="library-actions">
+						<div class="search-wrap" id="search-wrap"></div>
+						<div class="library-actions" id="toolbar-actions"></div>
+					</div>
+				</div>
+				<div class="list-scroll" id="list-scroll">
+					<div class="startup-rows startup-cover" aria-hidden="true">
+						<div><span></span><span></span><span></span></div>
+						<div><span></span><span></span><span></span></div>
+						<div><span></span><span></span><span></span></div>
+					</div>
+					<div id="list" role="tabpanel" aria-label="Cartridge library"></div>
+				</div>
+			</div>
+
+			<div class="utility-dock" id="utility-dock"></div>
+
+			<input
+				id="file"
+				type="file"
+				accept=".gba,.gb,.gbc,.sfc,.smc,.fig,.swc,.zip,.dmg,.cgb,.sgb,.agb,.nds,.nes,.bin"
+				multiple
+				hidden
+			/>
+			<input id="folder" type="file" multiple webkitdirectory hidden />
+			<input id="dat" type="file" accept=".dat,.xml" hidden />
+			<p class="startup-status sr-only" role="status"></p>
+			<div id="toast-root" class="toast-root" aria-live="polite"></div>
+			<div id="dialog-root"></div>
+		</div>
+		<script type="module" src="./panel.ts"></script>
+	</body>
+</html>

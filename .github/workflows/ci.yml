@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, Format & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Reject tracked WebAssembly binaries
+        run: |
+          wasm_files="$(git ls-files ':(glob,icase)**/*.wasm')"
+          if [ -n "$wasm_files" ]; then
+            printf 'WebAssembly binaries must stay local:\n%s\n' "$wasm_files"
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Orca plugin types
+        env:
+          # Check against the minimum Orca version in orca-plugin.json.
+          ORCA_VERSION: '1.4.291'
+          ORCA_DEB_SHA256: '9108cc0c9d4c0118dd1fff2f929970b0a76cb8f9f30d25aa3853945493db958e'
+        run: |
+          package="$RUNNER_TEMP/orca-ide_${ORCA_VERSION}_amd64.deb"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/stablyai/orca/releases/download/v${ORCA_VERSION}/orca-ide_${ORCA_VERSION}_amd64.deb" \
+            --output "$package"
+          printf '%s  %s\n' "$ORCA_DEB_SHA256" "$package" | sha256sum --check
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "$package"
+          orca-ide plugin types .
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Validate Orca manifest and entry points
+        run: |
+          orca-ide plugin validate .
+          orca-ide plugin check .
+
+      - name: Check formatting, lint, and test coverage
+        run: npm run check:ci
+
+      - name: Check Conventional Commits
+        if: github.event_name == 'pull_request' && !(github.base_ref == 'main' && github.head_ref == 'dev')
+        run: npx commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
+
+  compatibility:
+    name: Real core compatibility
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and verify local core fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/vendor/mgba/refresh.mjs
+          test -z "$(git status --porcelain -- vendor/mgba)"
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          git clone https://github.com/brxxn/ds-anywhere.git "$RUNNER_TEMP/ds-anywhere"
+          git -C "$RUNNER_TEMP/ds-anywhere" checkout 53c7c6cb362560a9e362ae754a162f638fa3cd64
+          (
+            cd "$RUNNER_TEMP/emsdk"
+            ./emsdk install 7.0.0
+            ./emsdk activate 7.0.0
+            source ./emsdk_env.sh
+            cd "$GITHUB_WORKSPACE"
+            node scripts/vendor/snes9x/build.mjs
+          )
+          (
+            cd "$RUNNER_TEMP/emsdk"
+            ./emsdk install 4.0.10
+            ./emsdk activate 4.0.10
+            source ./emsdk_env.sh
+            cd "$GITHUB_WORKSPACE"
+            output="$GITHUB_WORKSPACE/.orca/core-builds/melonds"
+            mkdir -p "$output"
+            printf '%s\n' 'existing file' > "$output/keep.txt"
+            node scripts/vendor/melonds/build.mjs "$RUNNER_TEMP/ds-anywhere" --output "$output"
+            test "$(cat "$output/keep.txt")" = 'existing file'
+          )
+          (
+            cd "$RUNNER_TEMP/emsdk"
+            ./emsdk install 4.0.10
+            ./emsdk activate 4.0.10
+            source ./emsdk_env.sh
+            cd "$GITHUB_WORKSPACE"
+            output="$GITHUB_WORKSPACE/.orca/core-builds/fceumm"
+            mkdir -p "$output"
+            printf '%s\n' 'existing file' > "$output/keep.txt"
+            node scripts/vendor/fceumm/build.mjs --output "$output"
+            test "$(cat "$output/keep.txt")" = 'existing file'
+          )
+
+      - name: Compare generated loaders, source pins, and license texts
+        run: |
+          for core in snes9x melonds fceumm; do
+            for file in "$core.js" CORE.json LICENSE; do
+              cmp ".orca/core-builds/$core/$file" "vendor/$core/$file"
+            done
+          done
+
+      - name: Run real-core compatibility suite
+        run: npm run test:cores

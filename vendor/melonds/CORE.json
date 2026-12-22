@@ -1,0 +1,11 @@
+{
+	"name": "melonds",
+	"fileName": "melonds.wasm",
+	"version": "53c7c6cb",
+	"byteLength": 808854,
+	"sha256": "f73e96e4ea4792011cd09d852b0a3636b9cc156552edfe8779d78b80259c2322",
+	"upstreamRevision": "53c7c6cb362560a9e362ae754a162f638fa3cd64",
+	"emscripten": "4.0.10",
+	"build": "node scripts/vendor/melonds/build.mjs /path/to/ds-anywhere",
+	"reproducibility": "Source-location strings are normalized with -ffile-prefix-map=<source>=. so clean builds match."
+}

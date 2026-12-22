@@ -1,0 +1,41 @@
+/* Editor-tab shell: the stage flex-fills the tab; transport and saves sit
+   below it. Labels keep their natural width — buttons never shrink below
+   their text, and the title/status absorb any squeeze by ellipsizing. */
+.editor-app {
+	--surface: var(--editor-surface);
+}
+.editor-app .stage {
+	flex: 1 1 auto;
+	height: auto;
+	min-height: 0;
+}
+
+/* Launcher library mode: the stage takes the measured column height (set
+   inline by the shared library surface) and the library below it flexes. */
+.editor-app[data-library='true'] .stage {
+	flex: 0 0 auto;
+	height: var(--stage-height, 200px);
+	min-height: 0;
+}
+
+.editor-app .library[hidden] {
+	display: none;
+}
+
+.editor-app .now-playing {
+	align-items: center;
+}
+
+.editor-add-library {
+	flex: 0 0 auto;
+}
+
+@container (max-width: 339px) {
+	.editor-add-library {
+		padding-inline: 0.5rem;
+	}
+
+	.editor-add-library .btn-label {
+		display: none;
+	}
+}
