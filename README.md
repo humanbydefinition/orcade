@@ -18,7 +18,7 @@
 
 > Orcade is a free, non-commercial, unofficial plugin for playing and developing retro games in Orca. [Set up an emulator core](docs/emulator-cores.md) before playing. Use ROMs you’ve legally obtained, or open your own builds to test them as you work.
 
-## Launch film
+## See Orcade in action
 
 https://github.com/user-attachments/assets/e7879866-8cbd-4896-88c2-27373e878282
 
